@@ -8,7 +8,7 @@ import {
   Eye, FileText, Check, Lock, LogOut, KeyRound, Sparkles, LogIn, DoorOpen,
   Phone, PhoneCall, UserCheck, CalendarDays, ExternalLink, RefreshCw, Mail,
   Accessibility, Send, LayoutGrid, ChevronDown, ChevronUp, User, Building2, MapPin,
-  ArrowLeftRight
+  ArrowLeftRight, ArrowUpDown
 } from 'lucide-react';
 import { bookingStore, ROOM_DEFINITIONS, calculateBookingTotals, splitTotalWithCityTax } from '../services/bookingStore';
 import { downloadInvoicePDF } from '../services/pdfGenerator';
@@ -117,6 +117,7 @@ export default function AdminPage() {
   // UI States
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'today_checkin' | 'today_inhouse' | 'today_checkout' | 'upcoming' | 'open' | 'inquiry' | 'cancelled'
+  const [sortBy, setSortBy] = useState('default'); // 'default' | 'checkin_asc' | 'checkin_desc' | 'checkout_asc' | 'created_desc'
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [expandedBookingId, setExpandedBookingId] = useState(null);
   const [showAddPeriodModal, setShowAddPeriodModal] = useState(false);
@@ -1731,16 +1732,43 @@ export default function AdminPage() {
 
       return true;
     }).sort((a, b) => {
-      // Prioritize active holds and new inquiries at the top so they are noticed immediately
+      if (sortBy === 'checkin_asc') {
+        const cInA = getBookingCheckin(a) || '9999-12-31';
+        const cInB = getBookingCheckin(b) || '9999-12-31';
+        if (cInA !== cInB) return cInA.localeCompare(cInB);
+        const cOutA = getBookingCheckout(a) || '9999-12-31';
+        const cOutB = getBookingCheckout(b) || '9999-12-31';
+        if (cOutA !== cOutB) return cOutA.localeCompare(cOutB);
+      } else if (sortBy === 'checkin_desc') {
+        const cInA = getBookingCheckin(a) || '';
+        const cInB = getBookingCheckin(b) || '';
+        if (cInA !== cInB) return cInB.localeCompare(cInA);
+        const cOutA = getBookingCheckout(a) || '';
+        const cOutB = getBookingCheckout(b) || '';
+        if (cOutA !== cOutB) return cOutB.localeCompare(cOutA);
+      } else if (sortBy === 'checkout_asc') {
+        const cOutA = getBookingCheckout(a) || '9999-12-31';
+        const cOutB = getBookingCheckout(b) || '9999-12-31';
+        if (cOutA !== cOutB) return cOutA.localeCompare(cOutB);
+        const cInA = getBookingCheckin(a) || '9999-12-31';
+        const cInB = getBookingCheckin(b) || '9999-12-31';
+        if (cInA !== cInB) return cInA.localeCompare(cInB);
+      } else if (sortBy === 'created_desc') {
+        const createdA = a.createdAt || getBookingCheckin(a) || '';
+        const createdB = b.createdAt || getBookingCheckin(b) || '';
+        return createdB.localeCompare(createdA);
+      }
+
+      // Default: Prioritize active holds and new inquiries at the top so they are noticed immediately
       if (a.status === 'inquiry' && b.status !== 'inquiry') return -1;
       if (b.status === 'inquiry' && a.status !== 'inquiry') return 1;
       if (a.status === 'open' && b.status !== 'open') return -1;
       if (b.status === 'open' && a.status !== 'open') return 1;
-      const createdA = a.createdAt || getBookingCheckin(a);
-      const createdB = b.createdAt || getBookingCheckin(b);
+      const createdA = a.createdAt || getBookingCheckin(a) || '';
+      const createdB = b.createdAt || getBookingCheckin(b) || '';
       return createdB.localeCompare(createdA);
     });
-  }, [bookings, statusFilter, searchTerm, todayStr]);
+  }, [bookings, statusFilter, searchTerm, sortBy, todayStr]);
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -2240,82 +2268,104 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Reception Filter Pills Bar */}
+            {/* Reception Filter Pills & Sort Bar */}
             <div className="desk-controls-card mb-4">
-              <div className="desk-filter-pills">
-                <button 
-                  className={`desk-pill ${statusFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('all')}
-                >
-                  <span>Alle</span>
-                  <span className="desk-pill-badge">{deskCounts.all}</span>
-                </button>
-
-                <button 
-                  className={`desk-pill ${statusFilter === 'today_checkin' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('today_checkin')}
-                >
-                  <span>🛎️ Check-in heute</span>
-                  <span className="desk-pill-badge badge-green">{deskCounts.todayCheckin}</span>
-                </button>
-
-                <button 
-                  className={`desk-pill ${statusFilter === 'today_inhouse' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('today_inhouse')}
-                >
-                  <span>🛏️ Aktuell im Haus</span>
-                  <span className="desk-pill-badge badge-blue">{deskCounts.todayInHouse}</span>
-                </button>
-
-                <button 
-                  className={`desk-pill ${statusFilter === 'today_checkout' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('today_checkout')}
-                >
-                  <span>🚪 Abreise heute</span>
-                  <span className="desk-pill-badge badge-amber">{deskCounts.todayCheckout}</span>
-                </button>
-
-                <button 
-                  className={`desk-pill ${statusFilter === 'upcoming' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('upcoming')}
-                >
-                  <span>📅 Anstehend</span>
-                  <span className="desk-pill-badge">{deskCounts.upcoming}</span>
-                </button>
-
-                {deskCounts.openHolds > 0 && (
+              <div className="desk-controls-row">
+                <div className="desk-filter-pills">
                   <button 
-                    className={`desk-pill ${statusFilter === 'open' ? 'active' : ''}`}
-                    onClick={() => setStatusFilter('open')}
-                    title="Aktuell im 10-Minuten-Buchungsprozess"
-                    style={{ borderColor: '#f59e0b', color: '#b45309' }}
+                    className={`desk-pill ${statusFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setStatusFilter('all')}
                   >
-                    <span>⏳ In Buchung (Hold)</span>
-                    <span className="desk-pill-badge badge-amber">{deskCounts.openHolds}</span>
+                    <span>Alle</span>
+                    <span className="desk-pill-badge">{deskCounts.all}</span>
                   </button>
-                )}
 
-                {deskCounts.inquiries > 0 && (
                   <button 
-                    className={`desk-pill ${statusFilter === 'inquiry' ? 'active' : ''}`}
-                    onClick={() => setStatusFilter('inquiry')}
-                    title="Individuelle Langzeit-Anfragen (ab 14 Nächte)"
-                    style={{ borderColor: '#8b5cf6', color: '#6d28d9' }}
+                    className={`desk-pill ${statusFilter === 'today_checkin' ? 'active' : ''}`}
+                    onClick={() => setStatusFilter('today_checkin')}
                   >
-                    <span>📋 Langzeit-Anfragen</span>
-                    <span className="desk-pill-badge" style={{ background: '#7c3aed', color: '#ffffff' }}>{deskCounts.inquiries}</span>
+                    <span>🛎️ Check-in heute</span>
+                    <span className="desk-pill-badge badge-green">{deskCounts.todayCheckin}</span>
                   </button>
-                )}
 
-                {deskCounts.cancelled > 0 && (
                   <button 
-                    className={`desk-pill ${statusFilter === 'cancelled' ? 'active' : ''}`}
-                    onClick={() => setStatusFilter('cancelled')}
+                    className={`desk-pill ${statusFilter === 'today_inhouse' ? 'active' : ''}`}
+                    onClick={() => setStatusFilter('today_inhouse')}
                   >
-                    <span>✕ Storniert</span>
-                    <span className="desk-pill-badge">{deskCounts.cancelled}</span>
+                    <span>🛏️ Aktuell im Haus</span>
+                    <span className="desk-pill-badge badge-blue">{deskCounts.todayInHouse}</span>
                   </button>
-                )}
+
+                  <button 
+                    className={`desk-pill ${statusFilter === 'today_checkout' ? 'active' : ''}`}
+                    onClick={() => setStatusFilter('today_checkout')}
+                  >
+                    <span>🚪 Abreise heute</span>
+                    <span className="desk-pill-badge badge-amber">{deskCounts.todayCheckout}</span>
+                  </button>
+
+                  <button 
+                    className={`desk-pill ${statusFilter === 'upcoming' ? 'active' : ''}`}
+                    onClick={() => setStatusFilter('upcoming')}
+                  >
+                    <span>📅 Anstehend</span>
+                    <span className="desk-pill-badge">{deskCounts.upcoming}</span>
+                  </button>
+
+                  {deskCounts.openHolds > 0 && (
+                    <button 
+                      className={`desk-pill ${statusFilter === 'open' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('open')}
+                      title="Aktuell im 10-Minuten-Buchungsprozess"
+                      style={{ borderColor: '#f59e0b', color: '#b45309' }}
+                    >
+                      <span>⏳ In Buchung (Hold)</span>
+                      <span className="desk-pill-badge badge-amber">{deskCounts.openHolds}</span>
+                    </button>
+                  )}
+
+                  {deskCounts.inquiries > 0 && (
+                    <button 
+                      className={`desk-pill ${statusFilter === 'inquiry' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('inquiry')}
+                      title="Individuelle Langzeit-Anfragen (ab 14 Nächte)"
+                      style={{ borderColor: '#8b5cf6', color: '#6d28d9' }}
+                    >
+                      <span>📋 Langzeit-Anfragen</span>
+                      <span className="desk-pill-badge" style={{ background: '#7c3aed', color: '#ffffff' }}>{deskCounts.inquiries}</span>
+                    </button>
+                  )}
+
+                  {deskCounts.cancelled > 0 && (
+                    <button 
+                      className={`desk-pill ${statusFilter === 'cancelled' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('cancelled')}
+                    >
+                      <span>✕ Storniert</span>
+                      <span className="desk-pill-badge">{deskCounts.cancelled}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="desk-sort-control">
+                  <label htmlFor="admin-booking-sort" className="desk-sort-label">
+                    <ArrowUpDown size={14} />
+                    <span>Sortierung:</span>
+                  </label>
+                  <select
+                    id="admin-booking-sort"
+                    className="desk-sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Buchungen sortieren"
+                  >
+                    <option value="default">Standard (Neueste / Anfragen)</option>
+                    <option value="checkin_asc">Reisedatum (Nächste zuerst ↑)</option>
+                    <option value="checkin_desc">Reisedatum (Späteste zuerst ↓)</option>
+                    <option value="checkout_asc">Abreisedatum (Nächste zuerst ↑)</option>
+                    <option value="created_desc">Eingangsdatum (Neueste zuerst)</option>
+                  </select>
+                </div>
               </div>
             </div>
 

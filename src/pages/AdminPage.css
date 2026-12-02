@@ -1676,10 +1676,59 @@
   box-shadow: 0 0 0 3px rgba(15, 43, 92, 0.1);
 }
 
+.desk-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .desk-filter-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.desk-sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding-left: 0.75rem;
+  border-left: 1px solid #e2e8f0;
+}
+
+.desk-sort-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.desk-sort-select {
+  appearance: auto;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.48rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.desk-sort-select:focus {
+  border-color: #0f2b5c;
+  box-shadow: 0 0 0 3px rgba(15, 43, 92, 0.1);
 }
 
 .desk-pill {
@@ -2930,12 +2979,18 @@
     cursor: pointer;
   }
 
-  /* Desk Filter Pills Swipe Ribbon */
+  /* Desk Filter Pills Swipe Ribbon & Mobile Sort Bar */
+  .desk-controls-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
   .desk-filter-pills {
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch !important;
-    padding-bottom: 0.5rem !important;
+    padding-bottom: 0.35rem !important;
     scrollbar-width: none !important;
   }
 
@@ -2948,6 +3003,23 @@
     white-space: nowrap !important;
     font-size: 0.8rem !important;
     padding: 0.5rem 0.85rem !important;
+  }
+
+  .desk-sort-control {
+    width: 100%;
+    padding-left: 0;
+    padding-top: 0.55rem;
+    border-left: none;
+    border-top: 1px solid #f1f5f9;
+    justify-content: space-between;
+  }
+
+  .desk-sort-select {
+    flex: 1;
+    max-width: 100%;
+    min-height: 40px;
+    font-size: 16px;
+    padding: 0.45rem 0.65rem;
   }
 }
 
