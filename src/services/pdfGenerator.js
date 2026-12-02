@@ -81,7 +81,6 @@ export async function generateInvoicePDF(booking) {
     doc.setFont('helvetica', 'normal');
     doc.text('IBAN: DE98 2506 9262 0011 3700 00', 85, footY + 3.5);
     doc.text('Verwendungszweck: ' + (booking.invoiceNumber || booking.bookingNumber), 85, footY + 7);
-    doc.text('WhatsApp: +49 172 8572368', 85, footY + 10.5);
 
     // Col 3: Steuer & Register
     doc.setFont('helvetica', 'bold');
@@ -118,7 +117,7 @@ export async function generateInvoicePDF(booking) {
   doc.text('Hostel Neustadt', 190, 17, { align: 'right' });
   doc.text('Bertha-Sicius-Str. 6 a und b', 190, 21.5, { align: 'right' });
   doc.text('31535 Neustadt am Rübenberge', 190, 26, { align: 'right' });
-  doc.text('Telefon: +49 172 8572368', 190, 30.5, { align: 'right' });
+  doc.text('Telefon & WhatsApp: +49 172 8572368', 190, 30.5, { align: 'right' });
   doc.text('E-Mail: vermietung@bh-am-ruebenberge.de', 190, 35, { align: 'right' });
   doc.text('Web: www.bh-am-ruebenberge.de', 190, 39.5, { align: 'right' });
 
@@ -387,16 +386,11 @@ export async function generateInvoicePDF(booking) {
     doc.setFontSize(8);
     doc.setTextColor(...COLOR_DARK);
     const pendingLines = doc.splitTextToSize(
-      `Der Rechnungsbetrag in Höhe von ${formatEuro(grossTotal)} ist noch offen und zahlbar bei Anreise vor Ort (bar oder EC-/Kreditkarte) bzw. vorab per Banküberweisung.`,
+      'Die Zahlung erfolgt grundsätzlich im Voraus per Überweisung. Bei kurzfristigen Buchungen ist ausnahmsweise die Überweisung innerhalb von 7 Tagen ab Rechnungsdatum möglich.',
       170
     );
     doc.text(pendingLines, 20, yPos);
-    yPos += pendingLines.length * 4;
-    doc.text(
-      `Fälligkeit: Bei Check-in am ${checkinFmt}. Bitte geben Sie bei Überweisungen stets die Rechnungsnummer ${booking.invoiceNumber || 'HN'} an.`,
-      20,
-      yPos
-    );
+    yPos += Math.max(0, (pendingLines.length - 1)) * 4;
   }
 
   // Fiscal note
