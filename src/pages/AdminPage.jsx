@@ -2268,9 +2268,50 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Reception Filter Pills & Sort Bar */}
+            {/* Reception Filter & Sort Bar */}
             <div className="desk-controls-card mb-4">
               <div className="desk-controls-row">
+                {/* Desktop: Clean Dropdown Filter */}
+                <div className="desk-filter-dropdown-wrap">
+                  <label htmlFor="admin-booking-filter" className="desk-sort-label">
+                    <Filter size={14} />
+                    <span>Ansicht:</span>
+                  </label>
+                  <select
+                    id="admin-booking-filter"
+                    className="desk-sort-select"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    aria-label="Buchungen filtern"
+                  >
+                    <option value="all">Alle Buchungen ({deskCounts.all})</option>
+                    <option value="today_checkin">Check-in heute ({deskCounts.todayCheckin})</option>
+                    <option value="today_inhouse">Aktuell im Haus ({deskCounts.todayInHouse})</option>
+                    <option value="today_checkout">Abreise heute ({deskCounts.todayCheckout})</option>
+                    <option value="upcoming">Anstehend ({deskCounts.upcoming})</option>
+                    {deskCounts.openHolds > 0 && (
+                      <option value="open">In Buchung / Hold ({deskCounts.openHolds})</option>
+                    )}
+                    {deskCounts.inquiries > 0 && (
+                      <option value="inquiry">Langzeit-Anfragen ({deskCounts.inquiries})</option>
+                    )}
+                    {deskCounts.cancelled > 0 && (
+                      <option value="cancelled">Storniert ({deskCounts.cancelled})</option>
+                    )}
+                  </select>
+                  {statusFilter !== 'all' && (
+                    <button
+                      type="button"
+                      className="desk-filter-reset"
+                      onClick={() => setStatusFilter('all')}
+                      title="Filter zurücksetzen"
+                    >
+                      Zurücksetzen
+                    </button>
+                  )}
+                </div>
+
+                {/* Mobile: Swipeable Filter Pills */}
                 <div className="desk-filter-pills">
                   <button 
                     className={`desk-pill ${statusFilter === 'all' ? 'active' : ''}`}
