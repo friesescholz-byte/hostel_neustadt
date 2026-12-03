@@ -137,29 +137,36 @@ export async function generateInvoicePDF(booking) {
   doc.setFontSize(9.5);
   doc.setTextColor(...COLOR_BLACK);
 
+  const drawAddressLine = (text, bold = false) => {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    const lines = doc.splitTextToSize(clean, 96);
+    doc.text(lines, 20, yPos);
+    yPos += lines.length * 4.6;
+  };
+
   if (guest.company) {
-    doc.setFont('helvetica', 'bold');
-    doc.text(guest.company, 20, yPos);
-    doc.setFont('helvetica', 'normal');
-    yPos += 4.8;
+    drawAddressLine(guest.company, true);
+  }
+
+  if (guest.addressExtra) {
+    drawAddressLine(guest.addressExtra, false);
   }
 
   const guestFullName = `${guest.firstName || ''} ${guest.lastName || ''}`.trim();
   if (guestFullName) {
-    doc.text(guestFullName, 20, yPos);
-    yPos += 4.8;
+    drawAddressLine(guestFullName, false);
   }
 
   if (guest.street) {
-    doc.text(guest.street, 20, yPos);
-    yPos += 4.8;
+    drawAddressLine(guest.street, false);
   }
 
   if (guest.zip || guest.city) {
-    doc.text(`${guest.zip || ''} ${guest.city || ''}`.trim(), 20, yPos);
-    yPos += 4.8;
+    drawAddressLine(`${guest.zip || ''} ${guest.city || ''}`.trim(), false);
   }
-  doc.text((guest.country || '').trim() || 'Deutschland', 20, yPos);
+  drawAddressLine((guest.country || '').trim() || 'Deutschland', false);
 
   // --- 3. Invoice Metadata (Right Column - Clean Key/Value) ---
   const metaLabelsX = 130;
@@ -187,7 +194,7 @@ export async function generateInvoicePDF(booking) {
   drawMetaRow('USt-IdNr.:', 'DE463070397');
 
   // --- 4. Subject / Title ---
-  yPos = 98;
+  yPos = Math.max(98, yPos + 7);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(...COLOR_BLACK);
@@ -196,7 +203,19 @@ export async function generateInvoicePDF(booking) {
     : `Rechnung ${booking.invoiceNumber || 'RE-2026-0001'}`;
   doc.text(docTitle, 20, yPos);
 
-  yPos += 6;
+  const refValue = String(booking.referenceValue || '').trim();
+  if (refValue) {
+    const refLabel = String(booking.referenceLabel || 'Ihre Referenz').trim() || 'Ihre Referenz';
+    yPos += 5.5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...COLOR_DARK);
+    doc.text(`${refLabel}: ${refValue}`, 20, yPos);
+    yPos += 6;
+  } else {
+    yPos += 6;
+  }
+
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...COLOR_DARK);

@@ -147,12 +147,15 @@ export default function AdminPage() {
     firstName: '',
     lastName: '',
     company: '',
+    addressExtra: '',
     phone: '',
     email: '',
     street: '',
     zip: '',
     city: '',
     country: '',
+    referenceLabel: 'Ihre Referenz',
+    referenceValue: '',
     notes: '',
     checkin: '',
     checkout: '',
@@ -872,6 +875,13 @@ export default function AdminPage() {
                 </div>
               )}
 
+              {b.guest?.addressExtra && (
+                <div className="exp-field-row">
+                  <span className="exp-label">Adresszusatz:</span>
+                  <span className="exp-val">{b.guest.addressExtra}</span>
+                </div>
+              )}
+
               <div className="exp-field-row">
                 <span className="exp-label">E-Mail:</span>
                 <span className="exp-val">
@@ -923,6 +933,13 @@ export default function AdminPage() {
                 <span className="exp-label">Rechnungs-Nr.:</span>
                 <span className="exp-val font-mono"><strong>{b.invoiceNumber || '-'}</strong></span>
               </div>
+
+              {b.referenceValue && (
+                <div className="exp-field-row">
+                  <span className="exp-label">{b.referenceLabel || 'Ihre Referenz'}:</span>
+                  <span className="exp-val font-mono"><strong>{b.referenceValue}</strong></span>
+                </div>
+              )}
 
               <div className="exp-field-row">
                 <span className="exp-label">Gesamtbetrag:</span>
@@ -1280,12 +1297,15 @@ export default function AdminPage() {
       firstName: '',
       lastName: '',
       company: '',
+      addressExtra: '',
       phone: '',
       email: '',
       street: '',
       zip: '',
       city: '',
       country: '',
+      referenceLabel: 'Ihre Referenz',
+      referenceValue: '',
       notes: '',
       checkin: checkinStr,
       checkout: checkoutStr,
@@ -1326,12 +1346,15 @@ export default function AdminPage() {
       firstName: inquiry.guest?.firstName || '',
       lastName: inquiry.guest?.lastName || '',
       company: inquiry.guest?.company || '',
+      addressExtra: inquiry.guest?.addressExtra || '',
       phone: inquiry.guest?.phone || '',
       email: inquiry.guest?.email || '',
       street: inquiry.guest?.street || '',
       zip: inquiry.guest?.zip || '',
       city: inquiry.guest?.city || '',
       country: inquiry.guest?.country || '',
+      referenceLabel: inquiry.referenceLabel || 'Ihre Referenz',
+      referenceValue: inquiry.referenceValue || '',
       notes: inquiry.guest?.notes || `Aus Anfrage ${inquiry.bookingNumber}`,
       checkin: checkinStr,
       checkout: checkoutStr,
@@ -1435,6 +1458,7 @@ export default function AdminPage() {
           firstName: manualBooking.firstName,
           lastName: manualBooking.lastName,
           company: manualBooking.company,
+          addressExtra: manualBooking.addressExtra,
           phone: manualBooking.phone,
           email: manualBooking.email,
           street: manualBooking.street,
@@ -1446,7 +1470,9 @@ export default function AdminPage() {
         paymentStatus: manualBooking.paymentStatus,
         paymentMethod: manualBooking.paymentMethod,
         customPrice: manualBooking.customPrice !== '' ? Number(manualBooking.customPrice) : null,
-        includeCityTax: manualBooking.includeCityTax !== false
+        includeCityTax: manualBooking.includeCityTax !== false,
+        referenceLabel: manualBooking.referenceLabel,
+        referenceValue: manualBooking.referenceValue
       });
 
       loadData();
@@ -1521,12 +1547,15 @@ export default function AdminPage() {
       firstName: booking.guest?.firstName || '',
       lastName: booking.guest?.lastName || '',
       company: booking.guest?.company || '',
+      addressExtra: booking.guest?.addressExtra || '',
       phone: booking.guest?.phone || '',
       email: booking.guest?.email || '',
       street: booking.guest?.street || '',
       zip: booking.guest?.zip || '',
       city: booking.guest?.city || '',
       country: booking.guest?.country || '',
+      referenceLabel: booking.referenceLabel || 'Ihre Referenz',
+      referenceValue: booking.referenceValue || '',
       notes: booking.guest?.notes || '',
       paymentStatus: isPaid ? 'paid' : 'pending',
       paymentMethod: resolvedMethod,
@@ -1569,6 +1598,7 @@ export default function AdminPage() {
           firstName: editingBooking.firstName,
           lastName: editingBooking.lastName,
           company: editingBooking.company,
+          addressExtra: editingBooking.addressExtra,
           phone: editingBooking.phone,
           email: editingBooking.email,
           street: editingBooking.street,
@@ -1580,7 +1610,9 @@ export default function AdminPage() {
         paymentStatus: editingBooking.paymentStatus,
         paymentMethod: editingBooking.paymentMethod,
         totalPrice: editingBooking.totalPrice !== '' ? Number(editingBooking.totalPrice) : 0,
-        includeCityTax: Boolean(editingBooking.includeCityTax)
+        includeCityTax: Boolean(editingBooking.includeCityTax),
+        referenceLabel: editingBooking.referenceLabel,
+        referenceValue: editingBooking.referenceValue
       });
 
       loadData();
@@ -3872,6 +3904,39 @@ export default function AdminPage() {
                     </div>
 
                     <div className="form-group-admin">
+                      <label>Adresszusatz / Abteilung (optional, z. B. Direktion / Bereich)</label>
+                      <input 
+                        type="text" 
+                        placeholder="z. B. Direktion Brückenbau / Bereich Nord"
+                        value={manualBooking.addressExtra}
+                        onChange={(e) => setManualBooking({ ...manualBooking, addressExtra: e.target.value })}
+                      />
+                    </div>
+
+                    <div className="form-grid-2-admin">
+                      <div className="form-group-admin">
+                        <label>Referenz-Bezeichnung (optional auf Rechnung)</label>
+                        <select
+                          value={manualBooking.referenceLabel}
+                          onChange={(e) => setManualBooking({ ...manualBooking, referenceLabel: e.target.value })}
+                        >
+                          <option value="Ihre Referenz">Ihre Referenz</option>
+                          <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
+                          <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
+                        </select>
+                      </div>
+                      <div className="form-group-admin">
+                        <label>Referenz-Code / Bestellnummer (optional)</label>
+                        <input 
+                          type="text" 
+                          placeholder="z. B. PO-2026-4812"
+                          value={manualBooking.referenceValue}
+                          onChange={(e) => setManualBooking({ ...manualBooking, referenceValue: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group-admin">
                       <label>E-Mail-Adresse (optional für Rechnungsversand)</label>
                       <input 
                         type="email" 
@@ -4403,6 +4468,39 @@ export default function AdminPage() {
                             type="text"
                             value={editingBooking.phone}
                             onChange={(e) => setEditingBooking({ ...editingBooking, phone: e.target.value })}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="form-group-admin">
+                        <label>Adresszusatz / Abteilung (optional, z. B. Direktion / Bereich)</label>
+                        <input
+                          type="text"
+                          placeholder="z. B. Direktion Brückenbau / Bereich Nord"
+                          value={editingBooking.addressExtra}
+                          onChange={(e) => setEditingBooking({ ...editingBooking, addressExtra: e.target.value })}
+                        />
+                      </div>
+
+                      <div className="form-grid-2-admin">
+                        <div className="form-group-admin">
+                          <label>Referenz-Bezeichnung (optional auf Rechnung)</label>
+                          <select
+                            value={editingBooking.referenceLabel}
+                            onChange={(e) => setEditingBooking({ ...editingBooking, referenceLabel: e.target.value })}
+                          >
+                            <option value="Ihre Referenz">Ihre Referenz</option>
+                            <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
+                            <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
+                          </select>
+                        </div>
+                        <div className="form-group-admin">
+                          <label>Referenz-Code / Bestellnummer (optional)</label>
+                          <input
+                            type="text"
+                            placeholder="z. B. PO-2026-4812"
+                            value={editingBooking.referenceValue}
+                            onChange={(e) => setEditingBooking({ ...editingBooking, referenceValue: e.target.value })}
                           />
                         </div>
                       </div>

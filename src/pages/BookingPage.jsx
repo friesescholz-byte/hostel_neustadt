@@ -6,7 +6,7 @@ import {
   ChevronRight, ChevronLeft, Check, ShieldCheck,
   Building2, MapPin, Phone, Mail, ArrowLeft, ArrowRight, Bed, CreditCard, Star,
   Plus, Minus, Trash2, CheckCircle2, Download, AlertCircle, RefreshCw,
-  Clock, ExternalLink, Sparkles, ShoppingBag, Send, Accessibility, Utensils
+  Clock, ExternalLink, Sparkles, ShoppingBag, Send, Accessibility, Utensils, FileText
 } from 'lucide-react';
 import { bookingStore, calculateBookingTotals } from '../services/bookingStore';
 import { downloadInvoicePDF } from '../services/pdfGenerator';
@@ -166,8 +166,9 @@ const BookingPage = () => {
 
   // Guest data
   const [guestData, setGuestData] = useState([
-    { isMain: true, firstName: '', lastName: '', email: '', phone: '', company: '', street: '', zip: '', city: '', notes: '' }
+    { isMain: true, firstName: '', lastName: '', email: '', phone: '', company: '', addressExtra: '', street: '', zip: '', city: '', referenceLabel: 'Ihre Referenz', referenceValue: '', notes: '' }
   ]);
+  const [showBusinessExtras, setShowBusinessExtras] = useState(false);
 
   const [errors, setErrors] = useState({});
   const [preferAccessible, setPreferAccessible] = useState(false);
@@ -1851,6 +1852,53 @@ const BookingPage = () => {
                     <label>Firma / Organisation (optional)</label>
                     <input type="text" value={guestData[0].company} onChange={e => handleMainFormChange('company', e.target.value)} placeholder="z. B. Montagebau GmbH" />
                   </div>
+
+                  <div className="booking-extras-toggle-wrap">
+                    <button
+                      type="button"
+                      className="btn-booking-extras-toggle"
+                      onClick={() => setShowBusinessExtras(prev => !prev)}
+                      aria-expanded={showBusinessExtras || Boolean(guestData[0].addressExtra || guestData[0].referenceValue)}
+                    >
+                      <span>{(showBusinessExtras || guestData[0].addressExtra || guestData[0].referenceValue) ? '− Adresszusatz & Referenz ausblenden' : '+ Adresszusatz oder Bestellnummer / Referenz angeben (optional)'}</span>
+                    </button>
+                  </div>
+
+                  {(showBusinessExtras || guestData[0].addressExtra || guestData[0].referenceValue) && (
+                    <div className="booking-extras-panel">
+                      <div className="booking-field">
+                        <label>Adresszusatz / Abteilung (optional)</label>
+                        <input
+                          type="text"
+                          value={guestData[0].addressExtra || ''}
+                          onChange={e => handleMainFormChange('addressExtra', e.target.value)}
+                          placeholder="z. B. Direktion Brückenbau / Bereich Nord"
+                        />
+                      </div>
+                      <div className="form-grid-2">
+                        <div className="booking-field mb-0">
+                          <label>Referenz-Bezeichnung (optional)</label>
+                          <select
+                            value={guestData[0].referenceLabel || 'Ihre Referenz'}
+                            onChange={e => handleMainFormChange('referenceLabel', e.target.value)}
+                          >
+                            <option value="Ihre Referenz">Ihre Referenz</option>
+                            <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
+                            <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
+                          </select>
+                        </div>
+                        <div className="booking-field mb-0">
+                          <label>Referenz-Code / Bestellnummer (optional)</label>
+                          <input
+                            type="text"
+                            value={guestData[0].referenceValue || ''}
+                            onChange={e => handleMainFormChange('referenceValue', e.target.value)}
+                            placeholder="z. B. PO-2026-4812"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <div className="booking-field">
                     <label>Straße & Hausnummer *</label>
                     <input type="text" value={guestData[0].street} onChange={e => handleMainFormChange('street', e.target.value)} placeholder="Musterstraße 1" />
@@ -1961,6 +2009,18 @@ const BookingPage = () => {
                       <div className="summary-row">
                         <span className="summary-label"><Building2 size={18} /> Firma</span>
                         <span className="summary-value">{guestData[0].company}</span>
+                      </div>
+                    )}
+                    {guestData[0].addressExtra && (
+                      <div className="summary-row">
+                        <span className="summary-label"><Building2 size={18} /> Adresszusatz</span>
+                        <span className="summary-value">{guestData[0].addressExtra}</span>
+                      </div>
+                    )}
+                    {guestData[0].referenceValue && (
+                      <div className="summary-row">
+                        <span className="summary-label"><FileText size={18} /> {guestData[0].referenceLabel || 'Ihre Referenz'}</span>
+                        <span className="summary-value">{guestData[0].referenceValue}</span>
                       </div>
                     )}
                     <div className="summary-row">

@@ -2839,6 +2839,43 @@
   color: #334155;
 }
 
+/* ============ Optional Business Extras (Adresszusatz & Referenz) ============ */
+.booking-extras-toggle-wrap {
+  margin: -0.35rem 0 1.15rem 0;
+}
 
+.btn-booking-extras-toggle {
+  background: none;
+  border: none;
+  padding: 0.2rem 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1e40af;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.15s ease;
+}
 
+.btn-booking-extras-toggle:hover {
+  color: #0f2b5c;
+  text-decoration: underline;
+}
 
+.booking-extras-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.booking-extras-panel select {
+  width: 100%;
+  padding: 0.72rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 0.95rem;
+  color: #0f172a;
+}

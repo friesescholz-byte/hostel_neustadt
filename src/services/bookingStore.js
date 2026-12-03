@@ -978,6 +978,7 @@ export const bookingStore = {
       email: mainGuest.email || '',
       phone: mainGuest.phone || '',
       company: mainGuest.company || '',
+      addressExtra: mainGuest.addressExtra || '',
       street: mainGuest.street || '',
       zip: mainGuest.zip || '',
       city: mainGuest.city || '',
@@ -1000,6 +1001,8 @@ export const bookingStore = {
       nights: totalNights,
       rooms: roomItems,
       totalPrice: grandTotal,
+      referenceLabel: (mainGuest.referenceLabel || '').trim() || 'Ihre Referenz',
+      referenceValue: (mainGuest.referenceValue || '').trim(),
       guest: guestInfo,
       payment: {
         method: 'online',
@@ -1047,6 +1050,8 @@ export const bookingStore = {
         updatedAny = true;
         return {
           ...b,
+          referenceLabel: (main.referenceLabel || b.referenceLabel || 'Ihre Referenz').trim(),
+          referenceValue: (main.referenceValue ?? b.referenceValue ?? '').trim(),
           guest: {
             ...b.guest,
             firstName: main.firstName || b.guest?.firstName || 'Gast',
@@ -1054,6 +1059,7 @@ export const bookingStore = {
             email: main.email || b.guest?.email || '',
             phone: main.phone || b.guest?.phone || '',
             company: main.company || b.guest?.company || '',
+            addressExtra: (main.addressExtra ?? b.guest?.addressExtra ?? '').trim(),
             street: main.street || b.guest?.street || '',
             zip: main.zip || b.guest?.zip || '',
             city: main.city || b.guest?.city || '',
@@ -1258,12 +1264,15 @@ export const bookingStore = {
       cityTaxNet: totals.cityTaxNet,
       cityTaxGross: totals.cityTaxGross,
       totalPrice: totals.totalPrice,
+      referenceLabel: (mainGuest.referenceLabel || '').trim() || 'Ihre Referenz',
+      referenceValue: (mainGuest.referenceValue || '').trim(),
       guest: {
         firstName: mainGuest.firstName || '',
         lastName: mainGuest.lastName || '',
         email: mainGuest.email || '',
         phone: mainGuest.phone || '',
         company: mainGuest.company || '',
+        addressExtra: (mainGuest.addressExtra || '').trim(),
         street: mainGuest.street || '',
         zip: mainGuest.zip || '',
         city: mainGuest.city || '',
@@ -1311,7 +1320,9 @@ export const bookingStore = {
     paymentStatus = 'paid', // 'paid' | 'pending'
     paymentMethod = 'bar', // 'bar' | 'ec' | 'ueberweisung' | 'rechnung' | 'online'
     customPrice = null,
-    includeCityTax = true
+    includeCityTax = true,
+    referenceLabel = 'Ihre Referenz',
+    referenceValue = ''
   }) {
     if (!checkin || !checkout) {
       throw new Error('Bitte wählen Sie Anreise- und Abreisedatum aus.');
@@ -1461,12 +1472,15 @@ export const bookingStore = {
       cityTaxGross: totals.cityTaxGross,
       totalPrice: finalTotal,
       paymentStatus: isPaid ? 'paid' : 'pending',
+      referenceLabel: (referenceLabel || '').trim() || 'Ihre Referenz',
+      referenceValue: (referenceValue || '').trim(),
       guest: {
         firstName: (guest.firstName || '').trim(),
         lastName: (guest.lastName || '').trim(),
         email: (guest.email || '').trim(),
         phone: (guest.phone || '').trim(),
         company: (guest.company || '').trim(),
+        addressExtra: (guest.addressExtra || '').trim(),
         street: (guest.street || '').trim(),
         zip: (guest.zip || '').trim(),
         city: (guest.city || '').trim(),
@@ -1647,7 +1661,9 @@ export const bookingStore = {
     paymentStatus = 'paid',
     paymentMethod = 'bar',
     totalPrice,
-    includeCityTax = true
+    includeCityTax = true,
+    referenceLabel,
+    referenceValue
   }) {
     const bookings = this.getBookings();
     const existing = bookings.find(b => b.id === bookingId || b.bookingNumber === bookingId);
@@ -1824,6 +1840,7 @@ export const bookingStore = {
       email: (guest?.email ?? prevGuest.email ?? '').trim(),
       phone: (guest?.phone ?? prevGuest.phone ?? '').trim(),
       company: (guest?.company ?? prevGuest.company ?? '').trim(),
+      addressExtra: (guest?.addressExtra ?? prevGuest.addressExtra ?? '').trim(),
       street: (guest?.street ?? prevGuest.street ?? '').trim(),
       zip: (guest?.zip ?? prevGuest.zip ?? '').trim(),
       city: (guest?.city ?? prevGuest.city ?? '').trim(),
@@ -1897,6 +1914,8 @@ export const bookingStore = {
           cityTaxGross: totals.cityTaxGross,
           totalPrice: totals.totalPrice,
           paymentStatus: isPaid ? 'paid' : 'pending',
+          referenceLabel: (referenceLabel ?? b.referenceLabel ?? 'Ihre Referenz').trim() || 'Ihre Referenz',
+          referenceValue: (referenceValue ?? b.referenceValue ?? '').trim(),
           guest: updatedGuest,
           payment: updatedPayment,
           customGuestAssignments: keepCustomGuestAssignments ? existing.customGuestAssignments : undefined,
