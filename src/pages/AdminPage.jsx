@@ -3858,10 +3858,10 @@ export default function AdminPage() {
 
                   {/* Gastdaten */}
                   <div className="manual-booking-section mt-3">
-                    <h4>2. Gastdaten & Kontakt</h4>
+                    <h4>2. Gastdaten & Rechnungsanschrift</h4>
                     <div className="form-grid-2-admin">
                       <div className="form-group-admin">
-                        <label>Vorname des Gastes *</label>
+                        <label>Vorname *</label>
                         <input 
                           type="text" 
                           placeholder="z. B. Max"
@@ -3871,7 +3871,7 @@ export default function AdminPage() {
                         />
                       </div>
                       <div className="form-group-admin">
-                        <label>Nachname des Gastes *</label>
+                        <label>Nachname *</label>
                         <input 
                           type="text" 
                           placeholder="z. B. Mustermann"
@@ -3884,16 +3884,7 @@ export default function AdminPage() {
 
                     <div className="form-grid-2-admin">
                       <div className="form-group-admin">
-                        <label>Firma / Organisation (optional)</label>
-                        <input 
-                          type="text" 
-                          placeholder="z. B. Siemens AG"
-                          value={manualBooking.company}
-                          onChange={(e) => setManualBooking({ ...manualBooking, company: e.target.value })}
-                        />
-                      </div>
-                      <div className="form-group-admin">
-                        <label>Telefonnummer (für Rezeption)</label>
+                        <label>Telefonnummer</label>
                         <input 
                           type="text" 
                           placeholder="z. B. 0176 12345678"
@@ -3901,90 +3892,106 @@ export default function AdminPage() {
                           onChange={(e) => setManualBooking({ ...manualBooking, phone: e.target.value })}
                         />
                       </div>
-                    </div>
-
-                    <div className="form-group-admin">
-                      <label>Adresszusatz / Abteilung (optional, z. B. Direktion / Bereich)</label>
-                      <input 
-                        type="text" 
-                        placeholder="z. B. Direktion Brückenbau / Bereich Nord"
-                        value={manualBooking.addressExtra}
-                        onChange={(e) => setManualBooking({ ...manualBooking, addressExtra: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-grid-2-admin">
                       <div className="form-group-admin">
-                        <label>Referenz-Bezeichnung (optional auf Rechnung)</label>
-                        <select
-                          value={manualBooking.referenceLabel}
-                          onChange={(e) => setManualBooking({ ...manualBooking, referenceLabel: e.target.value })}
-                        >
-                          <option value="Ihre Referenz">Ihre Referenz</option>
-                          <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
-                          <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
-                        </select>
-                      </div>
-                      <div className="form-group-admin">
-                        <label>Referenz-Code / Bestellnummer (optional)</label>
+                        <label>E-Mail-Adresse (für Rechnung)</label>
                         <input 
-                          type="text" 
-                          placeholder="z. B. PO-2026-4812"
-                          value={manualBooking.referenceValue}
-                          onChange={(e) => setManualBooking({ ...manualBooking, referenceValue: e.target.value })}
+                          type="email" 
+                          placeholder="gast@beispiel.de"
+                          value={manualBooking.email}
+                          onChange={(e) => setManualBooking({ ...manualBooking, email: e.target.value })}
                         />
                       </div>
                     </div>
 
-                    <div className="form-group-admin">
-                      <label>E-Mail-Adresse (optional für Rechnungsversand)</label>
-                      <input 
-                        type="email" 
-                        placeholder="gast@beispiel.de"
-                        value={manualBooking.email}
-                        onChange={(e) => setManualBooking({ ...manualBooking, email: e.target.value })}
-                      />
-                    </div>
+                    <div className="manual-subsection-divider">
+                      <span className="manual-subsection-title">Rechnungsanschrift</span>
+                      <div className="form-grid-2-admin">
+                        <div className="form-group-admin">
+                          <label>Firma / Organisation (optional)</label>
+                          <input 
+                            type="text" 
+                            placeholder="z. B. STRABAG AG"
+                            value={manualBooking.company}
+                            onChange={(e) => setManualBooking({ ...manualBooking, company: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group-admin">
+                          <label>Adresszusatz / Abteilung (optional)</label>
+                          <input 
+                            type="text" 
+                            placeholder="z. B. Direktion Brückenbau"
+                            value={manualBooking.addressExtra}
+                            onChange={(e) => setManualBooking({ ...manualBooking, addressExtra: e.target.value })}
+                          />
+                        </div>
+                      </div>
 
-                    <div className="form-group-admin">
-                      <label>Straße & Hausnummer (Rechnungsanschrift)</label>
-                      <input 
-                        type="text" 
-                        placeholder="z. B. Musterstraße 12a"
-                        value={manualBooking.street}
-                        onChange={(e) => setManualBooking({ ...manualBooking, street: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-grid-2-admin">
                       <div className="form-group-admin">
-                        <label>PLZ</label>
+                        <label>Straße & Hausnummer</label>
                         <input 
                           type="text" 
-                          placeholder="z. B. 31535"
-                          value={manualBooking.zip}
-                          onChange={(e) => setManualBooking({ ...manualBooking, zip: e.target.value })}
+                          placeholder="z. B. Musterstraße 12a"
+                          value={manualBooking.street}
+                          onChange={(e) => setManualBooking({ ...manualBooking, street: e.target.value })}
                         />
                       </div>
+
+                      <div className="form-grid-2-admin">
+                        <div className="form-group-admin">
+                          <label>PLZ</label>
+                          <input 
+                            type="text" 
+                            placeholder="z. B. 31535"
+                            value={manualBooking.zip}
+                            onChange={(e) => setManualBooking({ ...manualBooking, zip: e.target.value })}
+                          />
+                        </div>
+                        <div className="form-group-admin">
+                          <label>Stadt / Ort</label>
+                          <input 
+                            type="text" 
+                            placeholder="z. B. Neustadt am Rübenberge"
+                            value={manualBooking.city}
+                            onChange={(e) => setManualBooking({ ...manualBooking, city: e.target.value })}
+                          />
+                        </div>
+                      </div>
+
                       <div className="form-group-admin">
-                        <label>Stadt / Ort</label>
+                        <label>Land (Standard: Deutschland)</label>
                         <input 
                           type="text" 
-                          placeholder="z. B. Neustadt am Rübenberge"
-                          value={manualBooking.city}
-                          onChange={(e) => setManualBooking({ ...manualBooking, city: e.target.value })}
+                          placeholder="Deutschland"
+                          value={manualBooking.country}
+                          onChange={(e) => setManualBooking({ ...manualBooking, country: e.target.value })}
                         />
                       </div>
                     </div>
 
-                    <div className="form-group-admin">
-                      <label>Land (optional, Standard: Deutschland)</label>
-                      <input 
-                        type="text" 
-                        placeholder="Deutschland"
-                        value={manualBooking.country}
-                        onChange={(e) => setManualBooking({ ...manualBooking, country: e.target.value })}
-                      />
+                    <div className="manual-subsection-divider">
+                      <span className="manual-subsection-title">Rechnungs-Referenz (optional)</span>
+                      <div className="form-grid-2-admin">
+                        <div className="form-group-admin">
+                          <label>Bezeichnung</label>
+                          <select
+                            value={manualBooking.referenceLabel}
+                            onChange={(e) => setManualBooking({ ...manualBooking, referenceLabel: e.target.value })}
+                          >
+                            <option value="Ihre Referenz">Ihre Referenz</option>
+                            <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
+                            <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
+                          </select>
+                        </div>
+                        <div className="form-group-admin">
+                          <label>Referenz- / Bestellnummer</label>
+                          <input 
+                            type="text" 
+                            placeholder="z. B. PO-2026-4812"
+                            value={manualBooking.referenceValue}
+                            onChange={(e) => setManualBooking({ ...manualBooking, referenceValue: e.target.value })}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -4433,7 +4440,7 @@ export default function AdminPage() {
                       <h4>2. Gastdaten & Rechnungsanschrift</h4>
                       <div className="form-grid-2-admin">
                         <div className="form-group-admin">
-                          <label>Vorname des Gastes *</label>
+                          <label>Vorname *</label>
                           <input
                             type="text"
                             value={editingBooking.firstName}
@@ -4442,7 +4449,7 @@ export default function AdminPage() {
                           />
                         </div>
                         <div className="form-group-admin">
-                          <label>Nachname des Gastes *</label>
+                          <label>Nachname *</label>
                           <input
                             type="text"
                             value={editingBooking.lastName}
@@ -4454,15 +4461,6 @@ export default function AdminPage() {
 
                       <div className="form-grid-2-admin">
                         <div className="form-group-admin">
-                          <label>Firma / Organisation (optional)</label>
-                          <input
-                            type="text"
-                            placeholder="z. B. Musterfirma GmbH"
-                            value={editingBooking.company}
-                            onChange={(e) => setEditingBooking({ ...editingBooking, company: e.target.value })}
-                          />
-                        </div>
-                        <div className="form-group-admin">
                           <label>Telefonnummer</label>
                           <input
                             type="text"
@@ -4470,89 +4468,105 @@ export default function AdminPage() {
                             onChange={(e) => setEditingBooking({ ...editingBooking, phone: e.target.value })}
                           />
                         </div>
-                      </div>
-
-                      <div className="form-group-admin">
-                        <label>Adresszusatz / Abteilung (optional, z. B. Direktion / Bereich)</label>
-                        <input
-                          type="text"
-                          placeholder="z. B. Direktion Brückenbau / Bereich Nord"
-                          value={editingBooking.addressExtra}
-                          onChange={(e) => setEditingBooking({ ...editingBooking, addressExtra: e.target.value })}
-                        />
-                      </div>
-
-                      <div className="form-grid-2-admin">
                         <div className="form-group-admin">
-                          <label>Referenz-Bezeichnung (optional auf Rechnung)</label>
-                          <select
-                            value={editingBooking.referenceLabel}
-                            onChange={(e) => setEditingBooking({ ...editingBooking, referenceLabel: e.target.value })}
-                          >
-                            <option value="Ihre Referenz">Ihre Referenz</option>
-                            <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
-                            <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
-                          </select>
-                        </div>
-                        <div className="form-group-admin">
-                          <label>Referenz-Code / Bestellnummer (optional)</label>
+                          <label>E-Mail-Adresse (für Rechnung)</label>
                           <input
-                            type="text"
-                            placeholder="z. B. PO-2026-4812"
-                            value={editingBooking.referenceValue}
-                            onChange={(e) => setEditingBooking({ ...editingBooking, referenceValue: e.target.value })}
+                            type="email"
+                            value={editingBooking.email}
+                            onChange={(e) => setEditingBooking({ ...editingBooking, email: e.target.value })}
                           />
                         </div>
                       </div>
 
-                      <div className="form-group-admin">
-                        <label>E-Mail-Adresse (für Rechnungsversand)</label>
-                        <input
-                          type="email"
-                          value={editingBooking.email}
-                          onChange={(e) => setEditingBooking({ ...editingBooking, email: e.target.value })}
-                        />
-                      </div>
+                      <div className="manual-subsection-divider">
+                        <span className="manual-subsection-title">Rechnungsanschrift</span>
+                        <div className="form-grid-2-admin">
+                          <div className="form-group-admin">
+                            <label>Firma / Organisation (optional)</label>
+                            <input
+                              type="text"
+                              placeholder="z. B. STRABAG AG"
+                              value={editingBooking.company}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, company: e.target.value })}
+                            />
+                          </div>
+                          <div className="form-group-admin">
+                            <label>Adresszusatz / Abteilung (optional)</label>
+                            <input
+                              type="text"
+                              placeholder="z. B. Direktion Brückenbau"
+                              value={editingBooking.addressExtra}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, addressExtra: e.target.value })}
+                            />
+                          </div>
+                        </div>
 
-                      <div className="form-group-admin">
-                        <label>Straße & Hausnummer (Rechnungsanschrift)</label>
-                        <input
-                          type="text"
-                          placeholder="z. B. Musterstraße 12a"
-                          value={editingBooking.street}
-                          onChange={(e) => setEditingBooking({ ...editingBooking, street: e.target.value })}
-                        />
-                      </div>
-
-                      <div className="form-grid-2-admin">
                         <div className="form-group-admin">
-                          <label>PLZ</label>
+                          <label>Straße & Hausnummer</label>
                           <input
                             type="text"
-                            placeholder="z. B. 31535"
-                            value={editingBooking.zip}
-                            onChange={(e) => setEditingBooking({ ...editingBooking, zip: e.target.value })}
+                            placeholder="z. B. Musterstraße 12a"
+                            value={editingBooking.street}
+                            onChange={(e) => setEditingBooking({ ...editingBooking, street: e.target.value })}
                           />
                         </div>
+
+                        <div className="form-grid-2-admin">
+                          <div className="form-group-admin">
+                            <label>PLZ</label>
+                            <input
+                              type="text"
+                              placeholder="z. B. 31535"
+                              value={editingBooking.zip}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, zip: e.target.value })}
+                            />
+                          </div>
+                          <div className="form-group-admin">
+                            <label>Stadt / Ort</label>
+                            <input
+                              type="text"
+                              placeholder="z. B. Neustadt am Rübenberge"
+                              value={editingBooking.city}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, city: e.target.value })}
+                            />
+                          </div>
+                        </div>
+
                         <div className="form-group-admin">
-                          <label>Stadt / Ort</label>
+                          <label>Land (Standard: Deutschland)</label>
                           <input
                             type="text"
-                            placeholder="z. B. Neustadt am Rübenberge"
-                            value={editingBooking.city}
-                            onChange={(e) => setEditingBooking({ ...editingBooking, city: e.target.value })}
+                            placeholder="Deutschland"
+                            value={editingBooking.country}
+                            onChange={(e) => setEditingBooking({ ...editingBooking, country: e.target.value })}
                           />
                         </div>
                       </div>
 
-                      <div className="form-group-admin">
-                        <label>Land (optional, Standard: Deutschland)</label>
-                        <input
-                          type="text"
-                          placeholder="Deutschland"
-                          value={editingBooking.country}
-                          onChange={(e) => setEditingBooking({ ...editingBooking, country: e.target.value })}
-                        />
+                      <div className="manual-subsection-divider">
+                        <span className="manual-subsection-title">Rechnungs-Referenz (optional)</span>
+                        <div className="form-grid-2-admin">
+                          <div className="form-group-admin">
+                            <label>Bezeichnung</label>
+                            <select
+                              value={editingBooking.referenceLabel}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, referenceLabel: e.target.value })}
+                            >
+                              <option value="Ihre Referenz">Ihre Referenz</option>
+                              <option value="Ihre Bestellnummer">Ihre Bestellnummer</option>
+                              <option value="Kostenstelle / Projekt">Kostenstelle / Projekt</option>
+                            </select>
+                          </div>
+                          <div className="form-group-admin">
+                            <label>Referenz- / Bestellnummer</label>
+                            <input
+                              type="text"
+                              placeholder="z. B. PO-2026-4812"
+                              value={editingBooking.referenceValue}
+                              onChange={(e) => setEditingBooking({ ...editingBooking, referenceValue: e.target.value })}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 
