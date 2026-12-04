@@ -59,7 +59,7 @@ export async function generateInvoicePDF(booking) {
   const COLOR_LINE = [200, 205, 215];
 
   const drawFooter = () => {
-    const footY = 268;
+    const footY = 266;
     doc.setDrawColor(...COLOR_LINE);
     doc.setLineWidth(0.25);
     doc.line(20, footY - 4, 190, footY - 4);
@@ -77,18 +77,20 @@ export async function generateInvoicePDF(booking) {
 
     // Col 2: Bankverbindung
     doc.setFont('helvetica', 'bold');
-    doc.text('Bankverbindung', 85, footY);
+    doc.text('Bankverbindung', 82, footY);
     doc.setFont('helvetica', 'normal');
-    doc.text('IBAN: DE98 2506 9262 0011 3700 00', 85, footY + 3.5);
-    doc.text('Verwendungszweck: ' + (booking.invoiceNumber || booking.bookingNumber), 85, footY + 7);
+    doc.text('Empfänger: GbR Bagari & Pasqualini', 82, footY + 3.5);
+    doc.text('IBAN: DE98 2506 9262 0011 3700 00', 82, footY + 7);
+    doc.text('BIC: GENODEF1NST', 82, footY + 10.5);
+    doc.text('Verwendungszweck: ' + (booking.invoiceNumber || booking.bookingNumber), 82, footY + 14);
 
     // Col 3: Steuer & Register
     doc.setFont('helvetica', 'bold');
-    doc.text('Unternehmensdaten', 145, footY);
+    doc.text('Unternehmensdaten', 146, footY);
     doc.setFont('helvetica', 'normal');
-    doc.text('Eigentümergemeinschaft GbR', 145, footY + 3.5);
-    doc.text('Ahmed Bagari & Corinna Pasqualini', 145, footY + 7);
-    doc.text('USt-IdNr.: DE463070397', 145, footY + 10.5);
+    doc.text('Eigentümergemeinschaft GbR', 146, footY + 3.5);
+    doc.text('Ahmed Bagari & Corinna Pasqualini', 146, footY + 7);
+    doc.text('USt-IdNr.: DE463070397', 146, footY + 10.5);
   };
 
   // --- 1. Header (Logo on left, Company details on right) ---
