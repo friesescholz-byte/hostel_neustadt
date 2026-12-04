@@ -4447,3 +4447,240 @@
 .btn-edit-recalc:hover {
   background: #dbeafe;
 }
+
+/* =========================================================================
+   TAB 4: ZIMMER & SPERRUNGEN + KALENDER MINI-EINTRÄGE
+   ========================================================================= */
+.rooms-tab-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.block-room-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.block-room-chip {
+  padding: 0.4rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.block-room-chip:hover {
+  border-color: #0f2b5c;
+  background: #f8fafc;
+}
+
+.block-room-chip.selected {
+  background: #0f2b5c;
+  border-color: #0f2b5c;
+  color: #ffffff;
+}
+
+.room-blocks-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1rem;
+  gap: 0.65rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.room-blocks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.room-block-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  border-radius: 10px;
+}
+
+.room-block-item.is-expired {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  opacity: 0.75;
+}
+
+.room-block-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.room-block-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.room-block-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.room-block-rooms-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 0.12rem 0.5rem;
+  border-radius: 6px;
+}
+
+.room-block-expired-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #475569;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+}
+
+.room-block-dates {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.room-block-free-hint {
+  font-weight: 400;
+  color: #64748b;
+}
+
+.room-block-reason {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.btn-block-release {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.48rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #ffffff;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-block-release:hover {
+  background: #fee2e2;
+}
+
+/* Dezenter Mini-Eintrag im Wochen-Belegungskalender */
+.day-blocks-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.day-block-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 0.2rem 0.45rem;
+  line-height: 1.25;
+}
+
+.indicator-blocked {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+}
+
+.matrix-block-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 9999px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 0.65rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.matrix-slot-card.slot-blocked {
+  width: 100%;
+  background: #fffbeb;
+  border: 1px dashed #f59e0b;
+  color: #92400e;
+  cursor: pointer;
+  text-align: left;
+}
+
+.matrix-slot-card.slot-blocked:hover {
+  background: #fef3c7;
+}
+
+@media (max-width: 960px) {
+  .rooms-tab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .room-block-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-block-release {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .rooms-tab-grid input,
+  .rooms-tab-grid select {
+    font-size: 16px;
+  }
+}
+

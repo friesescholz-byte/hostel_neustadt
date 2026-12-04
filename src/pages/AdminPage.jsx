@@ -101,18 +101,31 @@ export default function AdminPage() {
     };
   }, [isAuthenticated, step2FA]);
 
-  // Dashboard Tabs: 'bookings' | 'inventory' | 'pricing'
+  // Dashboard Tabs: 'bookings' | 'inventory' | 'pricing' | 'rooms'
   const [activeTab, setActiveTab] = useState('bookings');
   
   // Dashboard Store Data
   const [bookings, setBookings] = useState([]);
   const [inventory, setInventory] = useState({ einzelzimmer: 3, doppelzimmer: 12 });
+  const [roomBlocks, setRoomBlocks] = useState([]);
   const [pricing, setPricing] = useState({
     einzelzimmer: { tier1_3: 70, tier4_6: 65, tier7plus: 60 },
     doppelzimmer: { tier1_3: 100, tier4_6: 90, tier7plus: 80 }
   });
   const [customPeriods, setCustomPeriods] = useState([]);
   const [settings, setSettings] = useState(() => bookingStore.getSettings());
+
+  const [newRoomBlock, setNewRoomBlock] = useState(() => {
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      typeId: 'doppelzimmer',
+      count: 1,
+      roomNumbers: [],
+      startDate: today,
+      inclusiveEndDate: today,
+      reason: ''
+    };
+  });
 
   // UI States
   const [searchTerm, setSearchTerm] = useState('');
@@ -191,6 +204,7 @@ export default function AdminPage() {
   const loadData = () => {
     setBookings(bookingStore.getBookings());
     setInventory(bookingStore.getInventory());
+    setRoomBlocks(bookingStore.getRoomBlocks());
     setPricing(bookingStore.getPricing());
     setCustomPeriods(bookingStore.getCustomPeriods());
     setSettings(bookingStore.getSettings());
@@ -395,6 +409,48 @@ export default function AdminPage() {
     e.preventDefault();
     bookingStore.setInventory(inventory);
     triggerSaveNotification('Zimmerkontingente erfolgreich aktualisiert!');
+  };
+
+  // --- Handlers: Temporary Room Blocks (Zimmersperrungen) ---
+  const toggleRoomBlockNumber = (roomNumber) => {
+    setNewRoomBlock(prev => {
+      const exists = prev.roomNumbers.includes(roomNumber);
+      const nextNums = exists
+        ? prev.roomNumbers.filter(n => n !== roomNumber)
+        : [...prev.roomNumbers, roomNumber].sort((a, b) => a - b);
+      return {
+        ...prev,
+        roomNumbers: nextNums,
+        count: nextNums.length > 0 ? nextNums.length : prev.count
+      };
+    });
+  };
+
+  const handleAddRoomBlock = async (e) => {
+    e.preventDefault();
+    try {
+      const blk = await bookingStore.addRoomBlock(newRoomBlock);
+      loadData();
+      const today = new Date().toISOString().split('T')[0];
+      setNewRoomBlock({
+        typeId: newRoomBlock.typeId,
+        count: 1,
+        roomNumbers: [],
+        startDate: today,
+        inclusiveEndDate: today,
+        reason: ''
+      });
+      const label = blk.typeId === 'einzelzimmer' ? 'Einzelzimmer' : 'Doppelzimmer';
+      triggerSaveNotification(`${blk.count}× ${label} bis einschl. ${formatDateDE(blk.inclusiveEndDate)} gesperrt!`);
+    } catch (err) {
+      alert(err.message || 'Fehler beim Sperren der Zimmer');
+    }
+  };
+
+  const handleDeleteRoomBlock = async (blockId) => {
+    await bookingStore.deleteRoomBlock(blockId);
+    loadData();
+    triggerSaveNotification('Zimmersperrung wieder aufgehoben!');
   };
 
   // --- Handlers: Base Tiered Pricing ---
@@ -1923,6 +1979,8 @@ export default function AdminPage() {
         return cIn <= dateStr && cOut > dateStr;
       });
 
+      const blocksOnDate = roomBlocks.filter(blk => blk.startDate <= dateStr && blk.endDate > dateStr);
+
       days.push({
         dateStr,
         dayName: cur.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }),
@@ -1934,11 +1992,12 @@ export default function AdminPage() {
         bookedDZ,
         availDZ: avail.doppelzimmer,
         rate,
-        guests: guestsOnDate
+        guests: guestsOnDate,
+        blocks: blocksOnDate
       });
     }
     return days;
-  }, [currentWeekMonday, inventory, bookings, todayStr]);
+  }, [currentWeekMonday, inventory, bookings, roomBlocks, todayStr]);
 
   const currentWeekRangeLabel = useMemo(() => {
     if (currentWeekDays.length !== 7) return '';
@@ -2217,8 +2276,8 @@ export default function AdminPage() {
           {/* Card 4: Zimmerbestand */}
           <div 
             className="admin-kpi-card interactive"
-            onClick={() => setActiveTab('pricing')}
-            title="Klicken, um Zimmerkontingente & Preise zu öffnen"
+            onClick={() => setActiveTab('rooms')}
+            title="Klicken, um Zimmerkontingente & Sperrungen zu öffnen"
           >
             <div className="kpi-icon-box amber">
               <Bed size={22} />
@@ -2235,7 +2294,7 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Tab Navigation (3 Tabs) */}
+        {/* Tab Navigation (4 Tabs) */}
         <nav className="admin-nav-tabs">
           <button 
             className={`admin-tab-btn ${activeTab === 'bookings' ? 'active' : ''}`}
@@ -2262,6 +2321,15 @@ export default function AdminPage() {
             <Calendar size={18} />
             <span className="tab-label-desktop">Staffelpreise & Sonderkonditionen ({customPeriods.length})</span>
             <span className="tab-label-mobile">Preise ({customPeriods.length})</span>
+          </button>
+
+          <button 
+            className={`admin-tab-btn ${activeTab === 'rooms' ? 'active' : ''}`}
+            onClick={() => setActiveTab('rooms')}
+          >
+            <Lock size={18} />
+            <span className="tab-label-desktop">Zimmer & Sperrungen ({roomBlocks.length})</span>
+            <span className="tab-label-mobile">Zimmer ({roomBlocks.length})</span>
           </button>
         </nav>
 
@@ -2888,6 +2956,29 @@ export default function AdminPage() {
                             </div>
                           </div>
 
+                          {d.blocks && d.blocks.length > 0 && (
+                            <button
+                              type="button"
+                              className="day-blocks-mini-list"
+                              onClick={() => setActiveTab('rooms')}
+                              title="Zimmersperrungen verwalten"
+                            >
+                              {d.blocks.map((blk) => {
+                                const typeShort = blk.typeId === 'einzelzimmer' ? 'EZ' : 'DZ';
+                                const qty = (blk.roomNumbers && blk.roomNumbers.length > 0) ? blk.roomNumbers.length : (blk.count || 1);
+                                const roomsTxt = (blk.roomNumbers && blk.roomNumbers.length > 0)
+                                  ? `Zi. ${blk.roomNumbers.join(', ')}`
+                                  : `${qty}× ${typeShort}`;
+                                return (
+                                  <span key={blk.id} className="day-block-mini-pill">
+                                    <Lock size={11} />
+                                    <span>{roomsTxt} gesperrt · bis {formatDateDE(blk.inclusiveEndDate).slice(0, 5)}.</span>
+                                  </span>
+                                );
+                              })}
+                            </button>
+                          )}
+
                           {/* Guests in House this day */}
                           <div className="day-guests-container">
                             <span className="day-guests-title">Gäste im Haus ({d.guests.length}):</span>
@@ -2944,6 +3035,10 @@ export default function AdminPage() {
                         <span className="legend-indicator indicator-checkin"></span>
                         <span>Anreise am Tag</span>
                       </div>
+                      <div className="matrix-legend-item">
+                        <span className="legend-indicator indicator-blocked"></span>
+                        <span>Vorübergehend gesperrt</span>
+                      </div>
                       <div className="matrix-legend-item accessibility-legend">
                         <Accessibility size={14} className="text-accessibility" />
                         <span>Zimmer 2 ist barrierefrei / rollstuhlgerecht ♿</span>
@@ -2955,13 +3050,29 @@ export default function AdminPage() {
                         <thead>
                           <tr>
                             <th className="th-matrix-room">Zimmer (1–15)</th>
-                            {currentWeekDays.map((d, di) => (
-                              <th key={di} className={`th-matrix-day ${d.isToday ? 'is-today-th' : ''}`}>
-                                <div className="matrix-day-name">{d.dayName}</div>
-                                <div className="matrix-day-date">{d.formattedDate.slice(0, 5)}</div>
-                                {d.isToday && <span className="matrix-today-pill">Heute</span>}
-                              </th>
-                            ))}
+                            {currentWeekDays.map((d, di) => {
+                              const ezBlocked = (d.blocks || []).filter(b => b.typeId === 'einzelzimmer').reduce((s, b) => s + (b.roomNumbers?.length || b.count || 1), 0);
+                              const dzBlocked = (d.blocks || []).filter(b => b.typeId === 'doppelzimmer').reduce((s, b) => s + (b.roomNumbers?.length || b.count || 1), 0);
+                              const blockSummary = [ezBlocked > 0 && `${ezBlocked}× EZ`, dzBlocked > 0 && `${dzBlocked}× DZ`].filter(Boolean).join(', ');
+
+                              return (
+                                <th key={di} className={`th-matrix-day ${d.isToday ? 'is-today-th' : ''}`}>
+                                  <div className="matrix-day-name">{d.dayName}</div>
+                                  <div className="matrix-day-date">{d.formattedDate.slice(0, 5)}</div>
+                                  {d.isToday && <span className="matrix-today-pill">Heute</span>}
+                                  {blockSummary && (
+                                    <button
+                                      type="button"
+                                      className="matrix-block-mini-badge"
+                                      onClick={() => setActiveTab('rooms')}
+                                      title={`Vorübergehend gesperrt: ${blockSummary} (Klicken zum Verwalten)`}
+                                    >
+                                      <Lock size={10} /> {blockSummary}
+                                    </button>
+                                  )}
+                                </th>
+                              );
+                            })}
                           </tr>
                         </thead>
                         <tbody>
@@ -3013,6 +3124,31 @@ export default function AdminPage() {
                                           </div>
                                           <div className="slot-booking-no">{occBooking.bookingNumber}</div>
                                         </div>
+                                      </td>
+                                    );
+                                  }
+
+                                  const specificBlock = (d.blocks || []).find(
+                                    blk => Array.isArray(blk.roomNumbers) && blk.roomNumbers.includes(def.number)
+                                  );
+
+                                  if (specificBlock) {
+                                    return (
+                                      <td key={di} className="td-matrix-day-slot">
+                                        <button
+                                          type="button"
+                                          className="matrix-slot-card slot-blocked"
+                                          onClick={() => setActiveTab('rooms')}
+                                          title={`Zimmer ${def.number} gesperrt bis einschl. ${formatDateDE(specificBlock.inclusiveEndDate)}${specificBlock.reason ? ` (${specificBlock.reason})` : ''}`}
+                                        >
+                                          <div className="slot-guest-header">
+                                            <Lock size={11} />
+                                            <span className="slot-guest-name">Gesperrt</span>
+                                          </div>
+                                          <div className="slot-booking-no">
+                                            bis {formatDateDE(specificBlock.inclusiveEndDate).slice(0, 5)}.
+                                          </div>
+                                        </button>
                                       </td>
                                     );
                                   }
@@ -3269,8 +3405,217 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
+          </section>
+        )}
 
-            {/* Zimmerbestand & Überbuchungsschutz einstellen */}
+        {/* =========================================================================
+            TAB 4: ZIMMER & SPERRUNGEN (KONTINGENT & TEMPORÄRE SPERREN)
+           ========================================================================= */}
+        {activeTab === 'rooms' && (
+          <section className="admin-tab-content">
+            <div className="tab-header-flex">
+              <div>
+                <h2>Zimmer & Sperrungen</h2>
+                <p className="tab-subtitle">
+                  Zimmer vorübergehend aus dem Verkauf nehmen (z. B. Wartung, Renovierung, Eigenbedarf) sowie Gesamtkontingent & Überbuchungsschutz steuern.
+                </p>
+              </div>
+            </div>
+
+            <div className="rooms-tab-grid">
+              {/* 1. Zimmer vorübergehend sperren */}
+              <div className="admin-card">
+                <div className="card-header">
+                  <h3>Zimmer vorübergehend sperren</h3>
+                  <p className="text-muted text-xs">
+                    Gesperrte Zimmer werden auf der Buchungsseite sofort blockiert und im Wochen-Kalender dezent markiert.
+                  </p>
+                </div>
+
+                <form onSubmit={handleAddRoomBlock} className="admin-form">
+                  <div className="form-grid-2-admin">
+                    <div className="form-group-admin">
+                      <label htmlFor="block-type-select">Zimmerkategorie</label>
+                      <select
+                        id="block-type-select"
+                        className="desk-sort-select"
+                        value={newRoomBlock.typeId}
+                        onChange={(e) => setNewRoomBlock({
+                          ...newRoomBlock,
+                          typeId: e.target.value,
+                          roomNumbers: [],
+                          count: 1
+                        })}
+                      >
+                        <option value="doppelzimmer">Doppelzimmer (max. {inventory.doppelzimmer || 12})</option>
+                        <option value="einzelzimmer">Einzelzimmer (max. {inventory.einzelzimmer || 3})</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group-admin">
+                      <label htmlFor="block-count-input">
+                        Anzahl Zimmer {newRoomBlock.roomNumbers.length > 0 ? '(über Auswahl)' : ''}
+                      </label>
+                      <div className="input-with-stepper">
+                        <input
+                          id="block-count-input"
+                          type="number"
+                          min="1"
+                          max={newRoomBlock.typeId === 'einzelzimmer' ? (inventory.einzelzimmer || 3) : (inventory.doppelzimmer || 12)}
+                          value={newRoomBlock.roomNumbers.length > 0 ? newRoomBlock.roomNumbers.length : newRoomBlock.count}
+                          disabled={newRoomBlock.roomNumbers.length > 0}
+                          onChange={(e) => setNewRoomBlock({
+                            ...newRoomBlock,
+                            count: Math.max(1, parseInt(e.target.value, 10) || 1)
+                          })}
+                          required
+                        />
+                        <span className="unit-label">Zimmer</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Optional: konkrete Zimmernummern antippen */}
+                  <div className="form-group-admin">
+                    <label>
+                      <span>Bestimmte Zimmer wählen (optional)</span>
+                      <small className="help-text">
+                        Leer lassen für reine Kontingent-Sperre (z. B. „2 Doppelzimmer“) – oder einzelne Zimmer antippen:
+                      </small>
+                    </label>
+                    <div className="block-room-chips">
+                      {ROOM_DEFINITIONS.filter(r => r.typeId === newRoomBlock.typeId).map(r => {
+                        const isSelected = newRoomBlock.roomNumbers.includes(r.number);
+                        return (
+                          <button
+                            key={r.number}
+                            type="button"
+                            className={`block-room-chip ${isSelected ? 'selected' : ''}`}
+                            onClick={() => toggleRoomBlockNumber(r.number)}
+                          >
+                            <span>Zi. {r.number}{r.accessible ? ' ♿' : ''}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="form-grid-2-admin">
+                    <div className="form-group-admin">
+                      <label htmlFor="block-start-date">Gesperrt ab (inkl. Nacht)</label>
+                      <input
+                        id="block-start-date"
+                        type="date"
+                        value={newRoomBlock.startDate}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomBlock(prev => ({
+                            ...prev,
+                            startDate: val,
+                            inclusiveEndDate: prev.inclusiveEndDate < val ? val : prev.inclusiveEndDate
+                          }));
+                        }}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group-admin">
+                      <label htmlFor="block-end-date">Bis einschl. (letzte gesperrte Nacht)</label>
+                      <input
+                        id="block-end-date"
+                        type="date"
+                        min={newRoomBlock.startDate}
+                        value={newRoomBlock.inclusiveEndDate}
+                        onChange={(e) => setNewRoomBlock({ ...newRoomBlock, inclusiveEndDate: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group-admin">
+                    <label htmlFor="block-reason-input">Grund / Notiz (optional)</label>
+                    <input
+                      id="block-reason-input"
+                      type="text"
+                      placeholder="z. B. Renovierung, Wartung, Eigenbedarf"
+                      value={newRoomBlock.reason}
+                      onChange={(e) => setNewRoomBlock({ ...newRoomBlock, reason: e.target.value })}
+                    />
+                  </div>
+
+                  <button type="submit" className="btn-admin-primary">
+                    <Lock size={16} /> Zimmer vorübergehend sperren
+                  </button>
+                </form>
+              </div>
+
+              {/* 2. Aktive & geplante Zimmersperrungen */}
+              <div className="admin-card">
+                <div className="card-header">
+                  <h3>Aktive & geplante Sperrungen ({roomBlocks.length})</h3>
+                  <p className="text-muted text-xs">
+                    Bereits abgelaufene oder nicht mehr benötigte Sperren können jederzeit mit einem Klick freigegeben werden.
+                  </p>
+                </div>
+
+                {roomBlocks.length === 0 ? (
+                  <div className="room-blocks-empty">
+                    <CheckCircle2 size={28} className="text-success" />
+                    <p>Aktuell sind keine Zimmer vorübergehend gesperrt. Alle Zimmer stehen regulär zum Verkauf.</p>
+                  </div>
+                ) : (
+                  <div className="room-blocks-list">
+                    {roomBlocks.map((blk) => {
+                      const typeLabel = blk.typeId === 'einzelzimmer' ? 'Einzelzimmer' : 'Doppelzimmer';
+                      const qty = (blk.roomNumbers && blk.roomNumbers.length > 0) ? blk.roomNumbers.length : (blk.count || 1);
+                      const hasRooms = Array.isArray(blk.roomNumbers) && blk.roomNumbers.length > 0;
+                      const isExpired = blk.inclusiveEndDate < todayStr;
+
+                      return (
+                        <div key={blk.id} className={`room-block-item ${isExpired ? 'is-expired' : ''}`}>
+                          <div className="room-block-item-main">
+                            <div className="room-block-title-row">
+                              <span className="room-block-badge">
+                                <Lock size={12} /> {qty}× {typeLabel}
+                              </span>
+                              {hasRooms && (
+                                <span className="room-block-rooms-tag">
+                                  Zimmer {blk.roomNumbers.join(', ')}
+                                </span>
+                              )}
+                              {isExpired && (
+                                <span className="room-block-expired-tag">Abgelaufen</span>
+                              )}
+                            </div>
+
+                            <div className="room-block-dates">
+                              {formatDateDE(blk.startDate)} bis einschl. {formatDateDE(blk.inclusiveEndDate)}
+                              <span className="room-block-free-hint"> (frei ab {formatDateDE(blk.endDate)})</span>
+                            </div>
+
+                            {blk.reason && (
+                              <div className="room-block-reason">Grund: {blk.reason}</div>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            className="btn-block-release"
+                            onClick={() => handleDeleteRoomBlock(blk.id)}
+                            title="Sperrung aufheben und Zimmer wieder freigeben"
+                          >
+                            <Trash2 size={15} />
+                            <span>Freigeben</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Hostel-Zimmerkontingent & Überbuchungsschutz */}
             <div className="admin-card mt-6">
               <div className="card-header">
                 <h3>Hostel-Zimmerkontingent & Überbuchungsschutz</h3>
@@ -3319,7 +3664,7 @@ export default function AdminPage() {
                   <ShieldCheck size={20} className="shield-icon" />
                   <div>
                     <strong>Überbuchungsschutz aktiv</strong>
-                    <p>Vor jeder Reservierung prüft das System in Echtzeit das Kontingent. Sobald alle Zimmer belegt sind, blockiert die Buchungsseite weitere Anfragen für den Zeitraum automatisch.</p>
+                    <p>Vor jeder Reservierung prüft das System in Echtzeit das Kontingent (inkl. aktiver Zimmersperrungen). Sobald alle Zimmer belegt oder gesperrt sind, blockiert die Buchungsseite weitere Anfragen für den Zeitraum automatisch.</p>
                   </div>
                 </div>
 

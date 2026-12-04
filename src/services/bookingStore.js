@@ -14,7 +14,8 @@ const STORAGE_KEYS = {
   CUSTOM_PERIODS: 'hostel_custom_periods_v2',
   BOOKINGS: 'hostel_bookings_v2',
   SETTINGS: 'hostel_settings_v2',
-  HOLDS: 'hostel_holds_v2'
+  HOLDS: 'hostel_holds_v2',
+  ROOM_BLOCKS: 'hostel_room_blocks_v1'
 };
 
 export const ROOM_DEFINITIONS = [
@@ -410,6 +411,7 @@ export const bookingStore = {
         if (data.bookings) writeStorage(STORAGE_KEYS.BOOKINGS, data.bookings);
         if (data.holds) writeStorage(STORAGE_KEYS.HOLDS, data.holds);
         if (data.settings) writeStorage(STORAGE_KEYS.SETTINGS, { ...DEFAULT_SETTINGS, ...data.settings });
+        if (Array.isArray(data.roomBlocks)) writeStorage(STORAGE_KEYS.ROOM_BLOCKS, data.roomBlocks);
         
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('hostel_store_change', { detail: { synced: true } }));
@@ -429,7 +431,8 @@ export const bookingStore = {
         customPeriods: this.getCustomPeriods(),
         bookings: this.getBookings(),
         holds: this.getHolds(),
-        settings: this.getSettings()
+        settings: this.getSettings(),
+        roomBlocks: this.getRoomBlocks()
       };
       await fetch('/api/store', {
         method: 'POST',
@@ -459,6 +462,77 @@ export const bookingStore = {
   setInventory(inventory) {
     writeStorage(STORAGE_KEYS.INVENTORY, inventory);
     this.pushToServer();
+  },
+
+  // ---- Temporary Room Blocks (Zimmersperrungen) ----
+  getRoomBlocks() {
+    const raw = readStorage(STORAGE_KEYS.ROOM_BLOCKS, []);
+    return Array.isArray(raw) ? raw : [];
+  },
+
+  setRoomBlocks(blocks) {
+    writeStorage(STORAGE_KEYS.ROOM_BLOCKS, blocks);
+    this.pushToServer();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hostel_store_change', { detail: { key: STORAGE_KEYS.ROOM_BLOCKS, value: blocks } }));
+    }
+  },
+
+  async addRoomBlock({ typeId = 'doppelzimmer', count = 1, roomNumbers = [], startDate, inclusiveEndDate, reason = '' }) {
+    if (!startDate || !inclusiveEndDate) {
+      throw new Error('Bitte Start- und Enddatum für die Sperrung angeben.');
+    }
+    if (inclusiveEndDate < startDate) {
+      throw new Error('Das Enddatum darf nicht vor dem Startdatum liegen.');
+    }
+
+    // Compute exclusive endDate (+1 day) so inclusiveEndDate night is still blocked
+    const [y, m, d] = inclusiveEndDate.split('-').map(Number);
+    const nextDay = new Date(Date.UTC(y, m - 1, d + 1));
+    const endDate = nextDay.toISOString().split('T')[0];
+
+    const cleanRoomNums = Array.isArray(roomNumbers)
+      ? roomNumbers.map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 15)
+      : [];
+
+    const effectiveCount = cleanRoomNums.length > 0
+      ? cleanRoomNums.length
+      : Math.max(1, Number(count) || 1);
+
+    const newBlock = {
+      id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      typeId: typeId === 'einzelzimmer' ? 'einzelzimmer' : 'doppelzimmer',
+      count: effectiveCount,
+      roomNumbers: cleanRoomNums,
+      startDate,
+      inclusiveEndDate,
+      endDate,
+      reason: String(reason || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+
+    const blocks = [newBlock, ...this.getRoomBlocks()];
+    writeStorage(STORAGE_KEYS.ROOM_BLOCKS, blocks);
+    await this.pushToServerImmediate();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hostel_store_change', { detail: { key: STORAGE_KEYS.ROOM_BLOCKS, value: blocks } }));
+    }
+    return newBlock;
+  },
+
+  async deleteRoomBlock(blockId) {
+    const blocks = this.getRoomBlocks().filter(b => b.id !== blockId);
+    writeStorage(STORAGE_KEYS.ROOM_BLOCKS, blocks);
+    await this.pushToServerImmediate();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hostel_store_change', { detail: { key: STORAGE_KEYS.ROOM_BLOCKS, value: blocks } }));
+    }
+    return blocks;
+  },
+
+  getRoomBlocksForDate(dateStr) {
+    if (!dateStr) return [];
+    return this.getRoomBlocks().filter(b => b.startDate <= dateStr && b.endDate > dateStr);
   },
 
   // ---- Room Numbers (1 to 15) & Allocation ----
@@ -493,6 +567,15 @@ export const bookingStore = {
         const overlaps = b.checkin < checkout && b.checkout > checkin;
         if (overlaps) {
           occupied.add(Number(b.roomNumber));
+        }
+      }
+    }
+
+    // Include specifically blocked room numbers
+    for (const blk of this.getRoomBlocks()) {
+      if (blk.startDate < checkout && blk.endDate > checkin && Array.isArray(blk.roomNumbers)) {
+        for (const rn of blk.roomNumbers) {
+          occupied.add(Number(rn));
         }
       }
     }
@@ -1138,6 +1221,18 @@ export const bookingStore = {
             if (r.typeId === 'doppelzimmer') bookedDZ += (r.count || 1);
           }
         }
+      }
+    }
+
+    // Deduct temporary room blocks (Zimmersperrungen)
+    const roomBlocks = this.getRoomBlocks();
+    for (const blk of roomBlocks) {
+      if (blk.startDate < checkout && blk.endDate > checkin) {
+        const qty = (Array.isArray(blk.roomNumbers) && blk.roomNumbers.length > 0)
+          ? blk.roomNumbers.length
+          : Math.max(1, Number(blk.count) || 1);
+        if (blk.typeId === 'einzelzimmer') bookedEZ += qty;
+        if (blk.typeId === 'doppelzimmer') bookedDZ += qty;
       }
     }
 
